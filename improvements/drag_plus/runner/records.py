@@ -4,6 +4,10 @@ One checkpoint record is the durable truth for one (arm, question). The transcri
 timing logs are derived from the records in schedule order, so a resumed run writes the
 same logs as an uninterrupted one. ``t_start`` is rewritten to seconds since the
 question's first call: absolute clocks do not survive a restart.
+
+2026-11-27, Songtao Wang: also retain the full raw output mapping so the final
+artifact includes passage bodies and can regenerate rich intermediate_data.json.
+Compact entries remain available for browsing; inference logic is unchanged.
 """
 from __future__ import annotations
 
@@ -65,6 +69,11 @@ def build_record(order: int, arm: str, row: Dict[str, Any], state: Any) -> Dict[
             "golden_answers": row["golden_answers"], "pred": state.pred, "raw_pred": raw,
             "pred_native": native_pred(arm, raw),
             "pred_unified": unified_pred(raw, row["dataset"]),
+            "output": dict(state.outputs),
+            "decisions": list(state.decisions),
+            "truncated": state.truncated,
+            "status": state.status,
+            "error_type": type(state.exception).__name__ if state.exception else None,
             "entries": transcript_entries(state.outputs),
             "calls": relative_calls(state.calls)}
 

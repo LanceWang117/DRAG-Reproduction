@@ -5,6 +5,9 @@ local Ollama server and replays stored passages; it is for smoke runs only.
 ``build_flashrag_backend`` imports FlashRAG, vLLM and transformers only when it is called,
 mirroring ``scripts/run_evaluation.py``; it is not exercised on the laptop (see the
 Server-unverified list in the pull request).
+
+2026-11-27, Songtao Wang: evaluation now carries saved raw outputs into FlashRAG
+and records each group's actual split. Model/retrieval behavior is unchanged.
 """
 from __future__ import annotations
 
@@ -238,11 +241,19 @@ def build_flashrag_backend(source: Path, overrides: Dict[str, Any], rows: List[d
         config = config_for(dataset, first["split"], arm)
         return PromptTemplate(config) if arm == "drag" else standard_rag_prompt_template[dataset](config)
 
-    def evaluate(arm: str, dataset: str, records: List[Dict[str, Any]]) -> Dict[str, Any]:
-        config = config_for(dataset, first["split"], arm)
+    def evaluate(arm: str, dataset: str, records: List[Dict[str, Any]],
+                 output_dir: Optional[Path] = None) -> Dict[str, Any]:
+        if output_dir is None:
+            config = config_for(dataset, records[0]["split"], arm)
+        else:
+            # Shared model, separate raw files: variants must never overwrite
+            # another variant's FlashRAG intermediate_data.json in the same minute.
+            settings = flashrag_settings(overrides, flags, dataset,
+                                         records[0]['split'], arm, output_dir)
+            config = Config(str(source / 'config/base_config.yaml'), settings)
         data = Dataset(config=config, data=[dict(
             id=r["id"], question=r["question"], golden_answers=r["golden_answers"],
-            output={"pred": r["pred"]}) for r in records])
+            output=dict(r.get("output", {}), pred=r["pred"])) for r in records])
         return Evaluator(config).evaluate(data)
 
     return Backend("flashrag", generator, retriever, make_template, evaluate,

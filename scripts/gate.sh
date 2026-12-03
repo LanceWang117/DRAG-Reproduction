@@ -67,6 +67,9 @@ step "Team tests (no skips)"
 PYTHONPATH="$SCRIPTS:$STUBS${PYTHONPATH:+:$PYTHONPATH}" \
   python scripts/run_tests.py improvements/tests || fail "improvements/tests"
 
+step "External routing tests"
+require python scripts/run_tests.py scripts --pattern test_routing.py
+
 step "Code limits"
 require python scripts/check_code_limits.py
 

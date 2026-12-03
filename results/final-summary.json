@@ -1,0 +1,95 @@
+{
+  "question_count": 200,
+  "rag_results": [
+    {
+      "name": "Original DRAG",
+      "count": 200,
+      "em": 44.0,
+      "f1": 52.05760212010212,
+      "mean_seconds": 28.22764421227388,
+      "total_seconds": 5645.528842454776
+    },
+    {
+      "name": "Original Naive RAG",
+      "count": 200,
+      "em": 39.0,
+      "f1": 44.95600408552022,
+      "mean_seconds": 4.860837650732138,
+      "total_seconds": 972.1675301464275
+    },
+    {
+      "name": "Internal 06 + 07",
+      "count": 200,
+      "em": 45.0,
+      "f1": 52.8753798978799,
+      "mean_seconds": 28.056458759999995,
+      "total_seconds": 5611.291751999999
+    },
+    {
+      "name": "Internal + local LLM routing",
+      "count": 200,
+      "em": 45.5,
+      "f1": 51.983628683144815,
+      "mean_seconds": 19.579535042180215,
+      "total_seconds": 3915.907008436043
+    },
+    {
+      "name": "Internal + JEV routing",
+      "count": 200,
+      "em": 47.0,
+      "f1": 53.65186489138103,
+      "mean_seconds": 17.987013786381578,
+      "total_seconds": 3597.4027572763152
+    }
+  ],
+  "classifier_set_note": "Separate matched 200-question classification set; not the main paired RAG set.",
+  "classifier_results": [
+    {
+      "name": "JEV API",
+      "count": 200,
+      "source_accuracy": 0.695,
+      "route_accuracy": 0.905,
+      "mean_seconds": 0.12126035192515701,
+      "p95_seconds": 0.19313566572964191
+    },
+    {
+      "name": "Local LLM on A100",
+      "count": 200,
+      "source_accuracy": 0.615,
+      "route_accuracy": 0.795,
+      "mean_seconds": 0.17612768479564692,
+      "p95_seconds": 0.18699396453448572
+    },
+    {
+      "name": "Historical local LLM on Mac",
+      "count": 200,
+      "source_accuracy": 0.645,
+      "route_accuracy": 0.845,
+      "mean_seconds": 0.3032091032108292,
+      "p95_seconds": 0.36486600060015917
+    }
+  ],
+  "rag_run_router_statistics": {
+    "llm": {
+      "branches": {
+        "naive": 74,
+        "drag": 126
+      },
+      "fallback_count": 0,
+      "mean_classification_seconds": 0.19335592748597263,
+      "source_accuracy": 0.735,
+      "route_accuracy": 0.905
+    },
+    "jev": {
+      "branches": {
+        "naive": 89,
+        "drag": 111
+      },
+      "fallback_count": 0,
+      "mean_classification_seconds": 0.06916459634667263,
+      "source_accuracy": 0.84,
+      "route_accuracy": 0.95
+    }
+  },
+  "baseline_note": "Original paired baseline is reused from the earlier reproduction, not rerun with this package."
+}

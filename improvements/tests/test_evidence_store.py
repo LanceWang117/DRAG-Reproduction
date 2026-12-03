@@ -189,12 +189,59 @@ class AnchoredExitTests(unittest.TestCase):
 
 
 class FlagCombinationTests(unittest.TestCase):
+    def test_internal02_deduplicates_without_changing_labels_or_retaining_old_query(self):
+        from drag_plus.evidence.actions import deduplicate_pool
+        ctx = StageContext(Flags({'deduplicate_passages': True}),
+                           Backends(ScriptedGenerator([]), FakeRetriever(), IdentityTemplate()), 'NQ')
+        state = QuestionState('q')
+        state.query_pool = {'q': [doc('a'), doc('b')], 'extra': [doc('b'), doc('c')]}
+        deduplicate_pool(ctx, state)
+        self.assertEqual([d['id'] for d in state.query_pool['extra']], ['c'])
+        self.assertIs(type(state.query_pool), dict)
+        from drag_plus.prompts import format_query_pool
+        self.assertIn('Query 1: q', format_query_pool(state.query_pool))
+
+    def test_internal03_labels_do_not_silently_deduplicate(self):
+        pool = EvidencePool({'q': [doc('a')], 'extra': [doc('a')]}, deduplicate=False)
+        rendered = pool.format_evidence()
+        self.assertIn('E1-1', rendered)
+        self.assertIn('E2-1', rendered)
+        self.assertEqual(rendered.count('Title a'), 2)
+
     def run_pipeline(self, flags, outputs, docs):
         generator = ScriptedGenerator(outputs)
         item = RecordingItem("who wrote it?")
         pipeline = DragPlusPipeline(flags, generator, FakeRetriever(docs),
                                     IdentityTemplate(), "NQ")
         return item, pipeline.run([item])[0]
+
+    def test_minimal_retention_keeps_original_prompts_until_a_rewrite(self):
+        # Songtao's minimal variant must isolate retention from Kevin's E-labels.
+        docs = {'who wrote it?': [doc('old', 'original evidence')],
+                'who wrote the novel': [doc('new', 'new evidence')]}
+        outputs = query_round('Opponent', 'Query Optimization: who wrote it? -> who wrote the novel') + answer_rounds(1)
+        common = {'max_query_debate_rounds': 1, 'max_answer_debate_rounds': 1}
+        baseline, _ = self.run_pipeline(Flags(common), list(outputs), docs)
+        retained, _ = self.run_pipeline(Flags(dict(common, preserve_query_evidence=True)), list(outputs), docs)
+        for role in ['Proponent Agent 0', 'Opponent Agent 0']:
+            key = f'QueryStage_{role}_Round0_InputPrompt'
+            self.assertEqual(baseline.output[key], retained.output[key])
+        pool = retained.output['QueryStage_QueryPool']
+        self.assertEqual(set(pool), {'who wrote it?', 'who wrote the novel'})
+        prompt = retained.output['AnswerStage_Proponent Agent 0_Round0_InputPrompt'][0]['content']
+        self.assertIn('original evidence', prompt)
+        self.assertIn('new evidence', prompt)
+        self.assertNotIn('E1-1(Title:', prompt)
+
+    def test_minimal_retention_does_not_erase_a_repeated_query_key(self):
+        flags = Flags({'preserve_query_evidence': True})
+        ctx = StageContext(flags, Backends(ScriptedGenerator([]),
+            FakeRetriever({'q': [doc('a'), doc('b')]}), IdentityTemplate()), 'NQ')
+        state = QuestionState('q')
+        state.query_pool = {'q': [doc('a', 'keep old text')]}
+        maintain_query_pool(ctx, state, 'Query Expansion: q')
+        self.assertEqual([p['id'] for p in state.query_pool['q']], ['a', 'b'])
+        self.assertIn('keep old text', state.query_pool['q'][0]['contents'])
 
     def test_anchored_without_delimiters_keeps_labels_and_original_evidence(self):
         docs = {"who wrote it?": [doc("orig1", "original one")],

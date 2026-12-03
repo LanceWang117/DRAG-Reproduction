@@ -28,6 +28,8 @@ def check_group_size(size: int, flags: Any) -> None:
         raise ValueError(GROUPING)
 
 COMBINATIONS = (
+    (lambda v: v['preserve_query_evidence'] and v['evidence_store'] != 'dict',
+     "preserve_query_evidence requires evidence_store='dict' to preserve the original format"),
     (lambda v: v["judge_order_balance"] and v["judge_scoring"] != "logprob",
      "judge_order_balance requires judge_scoring='logprob'"),
     (lambda v: v["escalation_gate"] == "risk" and (

@@ -18,3 +18,9 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .DS_Store
+
+# New execution outputs and local review-only artifacts.
+outputs/
+*.mov
+*.mp4
+REVIEW_MANIFEST.json
