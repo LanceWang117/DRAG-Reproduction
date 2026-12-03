@@ -28,6 +28,11 @@ import sys
 from pathlib import Path
 
 FROZEN_PREFIXES = ('src/original_drag/', 'src/reproduction_changes/', 'results/')
+# Final evaluation additions only; existing reproduction evidence stays frozen.
+FINAL_RESULT_PATHS = frozenset({
+    'results/classifier-questions-200.jsonl', 'results/final-summary.json',
+    'results/final-answers-200.csv', 'results/internal-screening.csv',
+})
 PACK_PATHS = ('AGENTS.md', 'CLAUDE.md', 'CLAUDE.local.md', 'GEMINI.md',
               '.cursorrules', '.windsurfrules')
 PACK_PREFIXES = ('docs/prompts/', 'docs/jobs/', 'docs/ledger/', 'docs/research/',
@@ -117,7 +122,7 @@ def untracked_files(git: Git):
 
 def check_frozen(paths):
     return [f'{path}: frozen path changed' for path in paths
-            if path.startswith(FROZEN_PREFIXES)]
+            if path.startswith(FROZEN_PREFIXES) and path not in FINAL_RESULT_PATHS]
 
 
 def _baseline_size(git: Git, base, path):

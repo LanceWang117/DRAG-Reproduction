@@ -82,6 +82,19 @@ class FileLengthTests(unittest.TestCase):
                          ['file lines'])
 
 
+    def test_a_scoped_file_exception_accepts_its_recorded_size(self):
+        size = MAX_FILE_LINES + 1
+        source = 'x = 1\n' * size
+        allowed = {'sample.py': {'<file>': record(size, 0)}}
+        self.assertEqual(check_source(source, allowed), [])
+
+    def test_a_scoped_file_exception_does_not_allow_growth(self):
+        size = MAX_FILE_LINES + 1
+        allowed = {'sample.py': {'<file>': record(size, 0)}}
+        found = check_source('x = 1\n' * (size + 1), allowed)
+        self.assertEqual([v.rule for v in found], ['file lines'])
+
+
 class ComplexityTests(unittest.TestCase):
     def test_a_single_branch_passes(self):
         source = 'def target(flag):\n    if flag:\n        return 1\n    return 0\n'

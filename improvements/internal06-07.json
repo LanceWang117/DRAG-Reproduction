@@ -1,0 +1,11 @@
+{
+  "name": "internal06-07-combined",
+  "description": "Kevin\u63d0\u51fa\uff0cSongtao\u8bc4\u5ba1\u4fdd\u7559\uff1a\u518506\u91cd\u590d\u67e5\u8be2\u65f6\u63d0\u524d\u7ed3\u675f\u68c0\u7d22\u8fa9\u8bba\uff1b\u518507\u6ca1\u6709\u65b0\u6bb5\u843d\u65f6\u63d0\u524d\u7ed3\u675f\u68c0\u7d22\u8fa9\u8bba\u3002\u5176\u4ed6\u5185\u90e8\u6539\u52a8\u5173\u95ed\u3002",
+  "flags": {
+    "skip_duplicate_query": true,
+    "zero_novelty_exit": true
+  },
+  "arms": [
+    "drag"
+  ]
+}

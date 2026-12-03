@@ -4,6 +4,10 @@ The baseline path reproduces v1.0.1 exactly, including the Levenshtein "closest 
 Optimization and its delete-then-insert order. The anchored path replaces the deletion
 with an append and a supersede flag, so no passage the original question retrieved can
 be evicted.
+
+2026-11-27, Songtao Wang: minimal retention variant of Kevin's proposal. With
+preserve_query_evidence, keep the ordinary dict and original prompt renderer;
+only prevent evidence deletion/replacement. Default behavior remains unchanged.
 """
 from __future__ import annotations
 
@@ -62,8 +66,24 @@ def prepare_pool(ctx: StageContext, state: QuestionState) -> None:
     """Attach the anchored store, or a delimiter-aware view of the baseline dict."""
     if ctx.flags.evidence_store == "anchored":
         state.evidence = AnchoredEvidenceStore()
-    elif ctx.flags.evidence_delimiters:
-        state.query_pool = EvidencePool(delimiters=True)
+    elif ctx.flags.evidence_delimiters or ctx.flags.evidence_labels:
+        state.query_pool = EvidencePool(delimiters=ctx.flags.evidence_delimiters,
+                                        deduplicate=not ctx.flags.evidence_labels)
+
+
+def deduplicate_pool(ctx: StageContext, state: QuestionState) -> None:
+    """Internal 02: keep first-seen IDs; do not change query deletion or formatting."""
+    if not ctx.flags.deduplicate_passages:
+        return
+    seen = set()
+    for query, docs in state.query_pool.items():
+        kept = []
+        for doc in docs:
+            identity = str(doc.get('id'))
+            if identity not in seen:
+                kept.append(doc)
+                seen.add(identity)
+        state.query_pool[query] = kept
 
 
 def sync_pool(ctx: StageContext, state: QuestionState) -> None:
@@ -96,6 +116,7 @@ def _anchored_optimize(ctx: StageContext, state: QuestionState, original: str,
         return EXIT_DUPLICATE
     before = store.ids()
     passages = search(ctx, state, new_query)
+    # Final requirement 07: compare corpus passage IDs after retrieval.
     if ctx.flags.zero_novelty_exit and not has_new_id(passages, before):
         return EXIT_ZERO_NOVELTY
     store.add_query(new_query, passages, state.round)
@@ -112,11 +133,25 @@ def _anchored_expand(ctx: StageContext, state: QuestionState, new_query: str) ->
         return EXIT_DUPLICATE
     before = store.ids()
     passages = search(ctx, state, new_query)
+    # Final requirement 07: compare corpus passage IDs after retrieval.
     if ctx.flags.zero_novelty_exit and not has_new_id(passages, before):
         return EXIT_ZERO_NOVELTY
     store.add_query(new_query, passages, state.round)
     sync_pool(ctx, state)
     return ACTION_APPLIED
+
+
+def _save_passages(ctx: StageContext, pool: dict, query: str, passages: list) -> None:
+    """On repeated query keys, retention appends new IDs instead of replacing old evidence."""
+    if not ctx.flags.preserve_query_evidence or query not in pool:
+        pool[query] = passages
+        return
+    existing = {str(doc.get('id')) for doc in pool[query]}
+    for passage in passages:
+        identity = str(passage.get('id'))
+        if identity not in existing:
+            pool[query].append(passage)
+            existing.add(identity)
 
 
 def _optimize(ctx: StageContext, state: QuestionState, instruction: str) -> str:
@@ -126,17 +161,21 @@ def _optimize(ctx: StageContext, state: QuestionState, instruction: str) -> str:
         return _anchored_optimize(ctx, state, original, new_query)
     pool = state.query_pool
     old_key = find_most_similar_key(pool, original)
+    # Final requirement 06: exit before paying for a repeated retrieval.
     if ctx.flags.skip_duplicate_query and is_pool_duplicate(new_query, pool):
         return EXIT_DUPLICATE
     before = pool_ids(pool)
     saved = list(pool.items()) if ctx.flags.zero_novelty_exit else None
-    pool.pop(old_key)
+    if not ctx.flags.preserve_query_evidence:
+        pool.pop(old_key)
     passages = search(ctx, state, new_query)
+    # Final requirement 07: compare corpus passage IDs after retrieval.
     if ctx.flags.zero_novelty_exit and not has_new_id(passages, before):
         pool.clear()
         pool.update(saved)
         return EXIT_ZERO_NOVELTY
-    pool[new_query] = passages
+    _save_passages(ctx, pool, new_query, passages)
+    deduplicate_pool(ctx, state)
     return ACTION_APPLIED
 
 
@@ -145,13 +184,16 @@ def _expand(ctx: StageContext, state: QuestionState, new_query: str) -> str:
     if state.evidence is not None:
         return _anchored_expand(ctx, state, new_query)
     pool = state.query_pool
+    # Final requirement 06: exit before paying for a repeated retrieval.
     if ctx.flags.skip_duplicate_query and is_pool_duplicate(new_query, pool):
         return EXIT_DUPLICATE
     before = pool_ids(pool)
     passages = search(ctx, state, new_query)
+    # Final requirement 07: compare corpus passage IDs after retrieval.
     if ctx.flags.zero_novelty_exit and not has_new_id(passages, before):
         return EXIT_ZERO_NOVELTY
-    pool[new_query] = passages
+    _save_passages(ctx, pool, new_query, passages)
+    deduplicate_pool(ctx, state)
     return ACTION_APPLIED
 
 

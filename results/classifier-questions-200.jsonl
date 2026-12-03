@@ -1,0 +1,200 @@
+{"dataset": "2wiki", "split": "dev", "id": "dev_11120", "question": "Which film came out earlier, The Man From Bitter Ridge or Operaci\u00f3n G?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_3740", "question": "What name is given to a brightly coloured and very wide tie?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_433", "question": "Did Mike Tyson train to use the gogoplata?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_1866", "question": "Are both villages, Rhosgoch and Qaleh-Ye Sahar, located in the same country?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_8168", "question": "John Huston scored a hit with his first film - what?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_501", "question": "Who was the first player to be sent off at Euro 2012 ?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_7074", "question": "In World War I, what did the Allies call the defence linethat was known as the 'Siegfried Line' to the Germans?"}
+{"dataset": "PopQA", "split": "test", "id": "test_2711", "question": "What genre is Fernando Sor?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_7282", "question": "Which film came out first, Stag Night Of The Dead or Winter Of Frozen Dreams?"}
+{"dataset": "PopQA", "split": "test", "id": "test_11594", "question": "What sport does Billy Whitehouse play?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_212", "question": "Could someone have arrived at Wrestlemania X in a Toyota Prius?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_2966", "question": "what is the name of the banjo player in deliverance"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1867", "question": "Does Adobe Suite have video game engine coding?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_4621", "question": "How many people take part in the dance of a quadrille?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_5517", "question": "Where did Yin Lihua's husband die?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_7794", "question": "who was the scientist that invented electric bulb"}
+{"dataset": "PopQA", "split": "test", "id": "test_2863", "question": "Who is the father of Princess Maria of Greece and Denmark?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_2274", "question": "Do you need a large room if you want to get into 3D printing?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_148", "question": "Who had a 50s No 1 with Heartaches By The Number?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_6546", "question": "Were Guillermo Cabrera Infante and Guillaume Apollinaire of the same nationality?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_101", "question": "David Huntsinger has worked with this gospel singer born in the month of July?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_280", "question": "In what year was the first public library in the UK opened?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_7215", "question": "Who played the part of the cook 'Mrs Bridges', in the TV series 'Upstairs, Downstairs'?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_3366", "question": "Who is younger, Denise Kandel or Bruce Robinson?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_1796", "question": "who defeated marathas in 3rd battle of panipat"}
+{"dataset": "NQ", "split": "dev", "id": "dev_5392", "question": "what is the caterpillar smoking in alice in wonderland"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_406", "question": "Would Alexander Hamilton have known about koalas?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_4154", "question": "The Grand Banks can be found off the coast of what country?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_1056", "question": "Andrei Ivanovich Gorchakov commanded the 1st Infanty Corps in what major engagement of the Napoleonic Wars?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_6767", "question": "Which country Jadwiga Snopkowska's husband is from?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_2046", "question": "where was the hottest temperature recorded on earth"}
+{"dataset": "NQ", "split": "dev", "id": "dev_7270", "question": "where was everybody wants to rule the world filmed"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_853", "question": "Who died first, Bryce Courtenay or Juan Carlos Onetti?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_758", "question": "when did medicare begin in the united states"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_863", "question": "Where was the place of death of Johanna Sibylla Of Hanau-Lichtenberg's mother?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_513", "question": "Did Queen Elizabeth I read the works of Jean-Paul Sartre?"}
+{"dataset": "PopQA", "split": "test", "id": "test_8283", "question": "Who was the screenwriter for Stereo?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_1811", "question": "What nationality is the director of film These Charming People?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_5626", "question": "On what network did the series that Bradley Thompson started working on in 2014 premiere?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_2140", "question": "Was song of Roland protagonist friendly with group that had sagas?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_12382", "question": "Which school was founded first, Colegio Israelita De M\u00e9xico or Waldorf University?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1295", "question": "Do Squidward Tentacles and Alan Greenspan have different musical passions?"}
+{"dataset": "PopQA", "split": "test", "id": "test_734", "question": "In what city was Charles Hyder born?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_2739", "question": "John Robert Marks III, the former Mayor of Tallahassee, Florida was succeeded by an American politician who ecame the youngest person ever elected to what?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_6414", "question": "Which film has the director who died earlier, Holiday In Tyrol or Las Aventuras De Pito P\u00e9rez?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_3705", "question": "What is served shaken with ice and should not be mistaken with the name Margarita?"}
+{"dataset": "PopQA", "split": "test", "id": "test_5823", "question": "Who was the director of The Signal?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_6080", "question": "Where was the director of film Welcome To The Sticks born?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_953", "question": "Can United States Secretary of State do crimes in U.K. without being arrested?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_8370", "question": "Who was burnt at the stake for witchcraft in 1431?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_6901", "question": "When was the stadium that held the 2015 Magyar Kupa demolished?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_62", "question": "p diddy nicki minaj hello good morning lyrics"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_8589", "question": "Who famously opined that \"In the future, everyone will be world-famous for 15 minutes\"?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1651", "question": "Is Edward Snowden in hiding from the United States?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_1955", "question": "who wrote give me a home among the gum trees"}
+{"dataset": "NQ", "split": "dev", "id": "dev_5939", "question": "who played jeremy on here comes the brides"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_560", "question": "Which film was released more recently, Torrente 2: Misi\u00f3n En Marbella or The Heart Of New York (Film)?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1074", "question": "Was San Antonio the site of a major battle in the 19th century?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_6379", "question": "In which city is the Juilliard School of Music?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_6582", "question": "What was the code name of the war game that NATO conducted in Belgium in 1983 the events surrounding which led to the closest brush to nuclear war since the Cuban Missile Crisis?"}
+{"dataset": "PopQA", "split": "test", "id": "test_1675", "question": "What genre is Chocolate?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1185", "question": "Could Johnny Carson's children fill out a water polo team?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_4312", "question": "which persons private jet called Trump Force One which is built by Boeing Commercial Airplanes and is the manufacturer's largest single aisle passenger aircraft that is produced from 1981 to 2004?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_1772", "question": "why is ancient greece often labeled the start of western civilization"}
+{"dataset": "PopQA", "split": "test", "id": "test_2714", "question": "What genre is Report?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_3150", "question": "Are Danie Visser and Oliver Marach both Grand Slam tennis tournament winners at doubles?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_2265", "question": "Nottingham Castle museum displays what exhibit from the world of international sporting competition?"}
+{"dataset": "PopQA", "split": "test", "id": "test_1541", "question": "What genre is The Carpenter?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_6061", "question": "Are Ural Federal University and California State Polytechnic University, Pomona both public universities?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_1408", "question": "who stars in the remake of miracle on 34th street"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_7195", "question": "Who is Nero Claudius Drusus's father?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_304", "question": "Does a sea otter eat spiders?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_6693", "question": "Mazda's Mazda6 belongs to which country's car manufacturer?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_5614", "question": "how many times has liverpool won the premier league title"}
+{"dataset": "NQ", "split": "dev", "id": "dev_7015", "question": "what is the next walt disney signature collection movie"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1989", "question": "Is sunscreen unhelpful for the condition that killed Bob Marley?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_7234", "question": "where is the hockey played in the commonwealth games"}
+{"dataset": "PopQA", "split": "test", "id": "test_9273", "question": "Who was the screenwriter for Angry Dad: The Movie?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_1544", "question": "who won dancing with the stars 2017 cast"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_1970", "question": "Which veteran performer in rock music began his hit-making career in the mid 1960's with the Belfast quartet named 'Them'?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_3916", "question": "The English company behind the British Rail Class D1/3 locomotive, Ruston & Hornsby is now a part of what German company?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_3919", "question": "When did Francis Nathaniel Burton's father die?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_929", "question": "who wrote you ain't woman enough to take my man"}
+{"dataset": "PopQA", "split": "test", "id": "test_1237", "question": "What genre is The Off Season?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_4924", "question": "Are Euroa Railway Station and Walloon Railway Station both located in the same country?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1009", "question": "Are honey badgers and hyenas anatomically dissimilar? "}
+{"dataset": "NQ", "split": "dev", "id": "dev_6700", "question": "who created the woodcut the four horseman of the apocalypse"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_2912", "question": "Do both directors of films Cold Weather and The Phantom Buster have the same nationality?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_5114", "question": "What is the surname of Florence of the pop group Florence and the Machine?"}
+{"dataset": "PopQA", "split": "test", "id": "test_2959", "question": "Who is the father of St. James the Elder, Apostle?"}
+{"dataset": "PopQA", "split": "test", "id": "test_1886", "question": "What genre is Off the Black?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_397", "question": "Is ID required to get all medications from all pharmacies?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_2165", "question": "Who was appointed Governor of the Bahamas in 1940 ?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_5946", "question": "Ellie Parker is a 2005 American drama-comedy film whose title character is played by an English actress who made her screen debut in what Australian drama film?"}
+{"dataset": "PopQA", "split": "test", "id": "test_11335", "question": "What is the religion of Tabor College?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_465", "question": "Could a camel fit in a dog house?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1871", "question": "Is Jack Black unlikely to compete with Bear McCreary for an award?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_1846", "question": "what does d j stand for in roseanne"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_255", "question": "Which British monarch was on the throne at the beginning of the 20th Century?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_1671", "question": "Who wrote the 1987 novel 'The Bonfire of the Vanities'?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1433", "question": "Is Home Depot a one stop shop for crucifixion supplies?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1195", "question": "Could ancient Tony Bennett have a baby in 2020?"}
+{"dataset": "PopQA", "split": "test", "id": "test_6622", "question": "Who was the director of Leaving?"}
+{"dataset": "PopQA", "split": "test", "id": "test_7429", "question": "Who was the director of Style?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_2066", "question": "Could Eddie Murphy's children hypothetically fill a basketball court by themselves?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_7981", "question": "In which town or city would you find The Raffles Western Hotel"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_2252", "question": "Is winter solstice in Northern Hemisphere closer to July than in Southern Hemisphere? "}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_6700", "question": "Which breed of dog is extinct, the Hawaiian Poi Dog or the Dandie Dinmont Terrier?"}
+{"dataset": "PopQA", "split": "test", "id": "test_9738", "question": "Who was the screenwriter for The Beast?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1802", "question": "Does 2015 have more unlucky Friday's than usual?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_2225", "question": "Did Moon Jae-in earn the Abitur as a teenager?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_1072", "question": "Which three-time Olivier Award winning English actress starred in the 1981 BBC television serial, Sons and Lovers?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_2175", "question": "What Andy Williams' album did a song written by Charles Wesley appear on?"}
+{"dataset": "PopQA", "split": "test", "id": "test_11322", "question": "What is the religion of Mark Lindley?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1070", "question": "Was Elizabeth II the Queen during the Persian Gulf War?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_161", "question": "Annie Warbucks was the sequel to which one-word-titled musical?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_4129", "question": "sediments produced by plants and animals in the sea called"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1138", "question": "Could Plato have agreed with the beliefs of Jainism?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_7524", "question": "Who was simultaneously Father of the House and Prime Minister from May 1907 until shortly before his death in April 1908?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_908", "question": "Which band was formed first, Lit or Adorable?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_5774", "question": "who came up with the vaccine for polio"}
+{"dataset": "PopQA", "split": "test", "id": "test_9881", "question": "Who was the screenwriter for Berkeley?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_1149", "question": "Darl Hall and John Oats fifth studio album was released in 1976, which song was the first of their six #1 singles?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_10441", "question": "Which film has the director who died earlier, The Right Person or The Curtain Falls?"}
+{"dataset": "PopQA", "split": "test", "id": "test_11326", "question": "What is the religion of Albert Braun?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_7414", "question": "Which film has the director died first, Wedding Night \u2013 End Of The Song or Getting Gertie'S Garter?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_4391", "question": "What Spanish music form often features palmas (clapping) and pitos (finger snapping)?"}
+{"dataset": "PopQA", "split": "test", "id": "test_12554", "question": "Who is the author of The Cat?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_5043", "question": "Where did Marie I De Coucy, Countess Of Soissons's husband die?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1697", "question": "Are all the elements plants need for photosynthesis present in atmosphere of Mars?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_5989", "question": "who played father role in munna bhai mbbs"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_8128", "question": "Which film has the director who was born later, The Third Side Of The River or Escape From L.A.?"}
+{"dataset": "PopQA", "split": "test", "id": "test_8679", "question": "Who was the screenwriter for Not of this World?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_3713", "question": "Which country the composer of film Neeya 2 is from?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_5498", "question": "who created the concept of the broken windows theory and what was it"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_5189", "question": "Which artist (1518-1594), born Jacopo Comin, also known as Jacopo Robusti, is known by a nickname taken from his father's occupation as a dyer?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_5228", "question": "2006 KNVB Cup Final had two goals scored by a player of what nationality?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_6585", "question": "pokemon i choose you release date in english"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_5215", "question": "How many exhibition games has the basketball team with which Louis Dunbar played, played? "}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1123", "question": "Would a crocodile survive longer in Great Salt Lake than alligator?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_599", "question": "who lead north korea in the korean war"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_24", "question": "Could the Powerpuff Girls hypothetically attend the Camden Military Academy?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_3020", "question": "Where did the director of film The Little Door Into The World die?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_3059", "question": "ok google who won the world cup soccer"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_5621", "question": "Who is the paternal grandfather of Agnes Of Meissen?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_5227", "question": "Which film has the director who died first, That Girl From Paris or Un Tango Dalla Russia?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1600", "question": "Is Lionel Richie related to Sheila E?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_3939", "question": "What Hindi thriller directed by Deepak SHivdasani features choreography by Phulwa Khamkar?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_9230", "question": "Who is the paternal grandfather of Taher Saifuddin?"}
+{"dataset": "PopQA", "split": "test", "id": "test_976", "question": "In what city was Joe English born?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_8208", "question": "Who is the boss of UNCLE?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_6600", "question": "The 2005 film Remedy featured Frank Vincent from The Sopranos and several mob movies by which acclaimed director?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_667", "question": "Boxer Jacob \u2018Baby Jake\u2019 Matlala was born in which country?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_363", "question": "What is made of minerals and tiny pieces of rock that have come from the erosion and weathering of rocks?"}
+{"dataset": "PopQA", "split": "test", "id": "test_13437", "question": "Who is the mother of Emmanuel Th\u00e9odose de La Tour d'Auvergne?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_2281", "question": "Where did Princess Catherine Of Schleswig-Holstein-Sonderburg-Beck's father die?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_260", "question": "What song was the Christmas number one in the UK in both 1975 and 1991?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_4108", "question": "1967 supreme court case loving v virginia a case which legally allowed"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_2023", "question": "Were there eight humans on Noah's Ark?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_11849", "question": "Which film has the director died later, A Demon For Trouble or Now, Voyager?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_1619", "question": "who wrote the song bewitched bothered and bewildered"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_8241", "question": "Which 11 year old British actress had a part in the 1943 film 'Lassie Come Home'?"}
+{"dataset": "PopQA", "split": "test", "id": "test_38", "question": "What is Edwin Wallock's occupation?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_3827", "question": "Were Darby O'Gill and the Little People and Dangal only produced by Walt Disney Pictures?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_4453", "question": "In which book does the character Melanie Wilkes appear?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_3008", "question": "What is the date of death of Juan De La Cerda, 5Th Duke Of Medinaceli's father?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_1963", "question": "What is the first two words of the fifth studio album of Joseph Edgar Foreman?"}
+{"dataset": "PopQA", "split": "test", "id": "test_12845", "question": "Who is the author of Take a Good Look?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_3181", "question": "when does catcher in the rye take place"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_7573", "question": "What did British mathematician Andrew Wiles prove in 1993?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_6226", "question": "The trophy given to the winner of the college football game between University of Idaho Vandals and University of Montana Grizzlies is derived from which European culture?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_3049", "question": "where did the brown v board of education take place"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_8127", "question": "Who is the child-in-law of Quispe Sisa?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_7864", "question": "Which American magazine calls itself the Bible of Boxing"}
+{"dataset": "PopQA", "split": "test", "id": "test_1657", "question": "What genre is The Prince Who Was a Thief?"}
+{"dataset": "PopQA", "split": "test", "id": "test_2882", "question": "Who is the father of Frederick?"}
+{"dataset": "PopQA", "split": "test", "id": "test_8811", "question": "Who was the screenwriter for A Wedding Suit?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_9924", "question": "Where was the place of burial of \u015eirin Hatun's husband?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_3555", "question": "What were the nicknames for the companion of Nuna?"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_2028", "question": "Would a Bengal cat be afraid of catching a fish?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_450", "question": "What is the name of the oldest child that attended the Trump campaign-Russian meeting?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_1810", "question": "where did the battle between rama and ravana take place"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_4188", "question": "Both Neijiang and Weifang and considered what type of city?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_2473", "question": "What name is typically given to torpedo shaped cars and bikes used in land-speed records, and also to bullet trains?"}
+{"dataset": "PopQA", "split": "test", "id": "test_4818", "question": "Who was the producer of Ambient?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_11074", "question": "Where was the place of death of the performer of song De Contrabando?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_4377", "question": "where was the movie anne of green gables filmed"}
+{"dataset": "PopQA", "split": "test", "id": "test_6415", "question": "Who was the director of Mast?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_6625", "question": "Pierre Benjamin Monteux conducted the world premiere of which play by Maurice Ravel?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_3395", "question": "What languages did the son of Sacagawea speak?"}
+{"dataset": "TriviaQA", "split": "dev", "id": "dev_1775", "question": "Which capital city was supposedly founded by Yuri the log armed?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_3822", "question": "How many students attend the Swiss University Philip Kraft has lectured at?"}
+{"dataset": "PopQA", "split": "test", "id": "test_6175", "question": "Who was the director of Sara?"}
+{"dataset": "PopQA", "split": "test", "id": "test_10566", "question": "Who was the composer of The Last of Us?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_3651", "question": "who went to the most nba finals in a row"}
+{"dataset": "StrategyQA", "split": "train", "id": "train_1089", "question": "Is Gandalf hypothetically a formidable foe for Charmed's Barbas?"}
+{"dataset": "HotpotQA", "split": "dev", "id": "dev_5044", "question": "Panic! at the Disco released their 5th studio album on what date?"}
+{"dataset": "NQ", "split": "dev", "id": "dev_6855", "question": "when did the islanders win the stanley cup"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_2025", "question": "Where did the director of film The Foreign Legionnaire die?"}
+{"dataset": "2wiki", "split": "dev", "id": "dev_9147", "question": "Who is the paternal grandfather of Princess Sophie Of Luxembourg?"}

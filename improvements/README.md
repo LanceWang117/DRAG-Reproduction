@@ -1,319 +1,312 @@
-# Improvements: the DRAG+ pipeline
+# Improvements Architecture and Feature Status
 
-This directory is the team's improvement work. `drag_plus/` reimplements the recorded
-baseline behind flags, then adds changes one at a time. With every flag at its default
-it is call-for-call identical to `src/reproduction_changes/model/drag.py`;
-`improvements/tests/test_golden_transcript.py` (T0) proves that on scripted fakes.
+This directory contains the internal DRAG implementation, the selected internal configuration, and the configuration for external question routing. This document describes the execution path, module responsibilities, and the mapping between requirement IDs and implementation files.
 
-**Status, in one sentence.** The code and offline tests for J00–J22, J24–J26, J30 and
-J31 are merged; J23 and J27–J29 are not. The A100 measurement jobs (E00–E06) have **not**
-run yet, so this README explains what each change is designed to do and what evidence
-exists so far — not a measured win. The recorded 200-question baseline is still the only
-accuracy and latency evidence: DRAG 28.23 s/question versus Naive 4.86 s/question, with a
-small and uneven EM lead.
+The evaluated internal configuration enables requirements **06** and **07**. External question routing is configured separately and selects either Naive RAG or the internal DRAG implementation for each question. Other experimental implementations remain available as framework dependencies, with their feature settings disabled in the selected configuration.
 
-## How to read the evidence
+## 1. Selected Configuration and Enabled Features
 
-| Tag | Meaning |
-| --- | --- |
-| **[C]** | Read from code or proved by an offline test |
-| **[D]** | Recomputed from committed data (`results/`, `retrieval-200.jsonl`) |
-| **[M]** | Measured on the A100 by an E-job; none yet in this directory |
-| **[E]** | Estimate or hypothesis, waiting for measurement |
-| **[IC]** | Not enough context to verify |
+The selected internal configuration is [`internal06-07.json`](internal06-07.json):
 
-Each section below says what problem the change targets (the B-numbers are the team's
-finding register), what it changes, what it should achieve, how to turn it on, and what
-evidence exists. "Expected" is a hypothesis until an E-job reports **[M]**.
+```json
+"flags": {
+  "skip_duplicate_query": true,
+  "zero_novelty_exit": true
+}
+```
 
-## The improvements at a glance
-
-| ID | Change | Targets | What it does | What it should achieve | Flag (default) |
-| --- | --- | --- | --- | --- | --- |
-| J30/J31 | Full-query search | B2 | `search(q)` becomes `batch_search([q])[0]` | Removes the 64-character truncation; DRAG and Naive see the same passages | `search_via_batch` (false; on after E01) |
-| J04 | Retrieval cache | B2 | One proxy, one JSONL line per query, shared by both arms | Reproducible retrieval; removes the arm-to-arm query-path difference | `retrieval_cache` (null) |
-| J17 | Hybrid retrieval | B17 | E5 + BM25 weighted RRF, score floors, optional reranker, title cap | More gold passages in context; E04 measures Containment@k and nDCG | `retriever` (e5) |
-| J09 | Retrieval acceleration | B5 | GPU FAISS, thread count, memory preflight | Faster retrieval without an OOM; E01 measures the gain | `faiss_gpu`, `omp_threads`, `gpu_memory_utilization` |
-| J10 | Anchored evidence store | B7, B8, B13 | Append-only passage store, global `E{qid}-{rank}` labels, data delimiters, rewrite audit | Stops Optimization from deleting the original evidence; fewer duplicate slots; an injection boundary | `evidence_store` (dict) |
-| J11 | Token budget and layout | B8, B9 | MMR-style selection under a token budget; evidence-first prefix; optional vLLM prefix caching | Fits more useful evidence in the context; shares a prefix across roles; E02b measures EM and latency | `context_token_budget` (null), `prompt_layout` (role_first), `enable_prefix_caching` (false) |
-| J13 | Structured opponent actions | B7, B14 | One validated JSON action per round; stable query IDs; optional refined query in the Judge prompt | Fewer invalid actions and less silent pool corruption; E02b measures the invalid-action rate | `opponent_action_schema` (false), `judge_sees_refined_query` (false) |
-| J12 | Log-prob Judge | B10 | Score the explicit labels at the first position; average PO/OP order; no retry | A cheaper, more consistent verdict; E02b measures position consistency | `judge_scoring` (generative), `judge_order_balance` (false) |
-| J06 | Final-only moderator and intra-round batching | B3, B4 | Run the answer moderator only at the last round; send both agents in one 2-prompt call | 9 → 7 answer-stage calls at R=3 and half the sequential depth; E01 measures latency | `moderator_final_only`, `batch_agents_in_round` (false) |
-| J07 | Duplicate guard and zero-novelty exit | B15 | Normalise a proposed query; skip duplicates; exit when retrieval adds no new passage ID | Avoids paid rounds that cannot change the pool; E02a measures the exit rate and EM | `skip_duplicate_query`, `zero_novelty_exit` (false) |
-| J08 | Round and output budgets | B6 | `response_rounds` 0–3, per-role `max_tokens`, concise agent answers | Fewer rounds and tokens; E02a tests EM non-inferiority and latency | `response_rounds`, `agent_max_tokens`, `moderator_max_tokens`, `concise_agents` (null/false) |
-| J15/J16 | Barrier and refill throughput | B4, B5 | Run B questions in lockstep; group same-stage calls; refill a finished slot; batch all ready searches | Throughput ≥ 1.2× with no state leakage; E03 measures questions/hour and per-question equivalence | `question_batch_size` (1), `refill_window` (false), `retrieval_batch_size` (64) |
-| J14 | Escalation gate and lazy Opponent | B6, B16 | Stop after round 1 on a fitted risk score; skip the query Opponent when retrieval is sufficient | Fewer rounds on confident questions; E02b/E05 measure the stop rate and wrong-stop rate | `escalation_gate` (none), `lazy_query_opponent` (false) |
-| J20 | Cost-aware router | B16 | Four pre-debate features choose Naive, refine-only or full DRAG under a cost penalty | Beat equal-share random routing on the EM-vs-seconds Pareto curve; E05 fits and evaluates | `router` (null) |
-| J18 | Grounded answer stage and vote | B11 | Evidence-seeing Conflict Auditor and Evidence Synthesizer; verdict sequestration; vote and self-consistency baselines | Fewer wrong closed-book answers on identical evidence; E-track measures EM | `opponent_mode` (closed_book), `aggregator` (moderator) |
-| J19 | Faithfulness and weighted aggregation | B11 | Deterministic containment or MiniCheck support; weighted confidence/faithfulness/agreement | Better answer selection when agents disagree; E-track measures EM | `faithfulness_scorer` (null), `aggregator` (moderator) |
-| J21 | Conformal selective answering | — | Per-dataset split-conformal threshold; answer only a singleton set, otherwise abstain or escalate | Coverage close to the target with a useful abstention rate; E-track measures coverage and selective accuracy | `conformal_alpha` (null) |
-| J22 | Multi-hop decomposition | B7, B17 | Plan at most three grounded hops; run a width-2 beam; compose only from grounded evidence | Better multi-hop answers without inventing hops; E-track measures EM on 2Wiki/HotpotQA | `decompose` (false) |
-
-The job IDs are the implementation units. The E-jobs are the measurement units; a flag
-without an E-job result is code and test evidence only.
-
-## 1. Retrieval: find the right passages
-
-The recorded baseline has two retrieval problems. **B2**: DRAG's single-query `search`
-passes a bare string to FlashRAG's encoder, which embeds only the first 64 characters;
-Naive's `batch_search` embeds the whole query. In 32 of 124 unchanged pools the two arms
-therefore saw different passages. **B17**: 69% of wrong answers had no gold passage in
-context, so better retrieval is a real lever, not only a speed problem.
-
-**Full-query search (J30/J31).** `search_via_batch` makes DRAG's `search(q)` exactly
-`batch_search([q])[0]`. It removes the truncation at the source instead of relying on a
-cache. Every generated arm after E01 carries it; E01 keeps the recorded path so the
-speed comparison is against the published baseline, and `E02b/opt-no-b2fix` is the
-control that measures its EM effect. The expected result is fewer arm-to-arm retrieval
-mismatches; E02b's A-versus-control comparison is the test.
-
-**Retrieval cache (J04).** `retrieval_cache` writes one JSONL line per query and shares
-one proxy between the arms. It makes a resumed run reproducible and gives both arms the
-same query path while the B2 fix is being rolled out. Its key includes the index,
-encoder, top-k and a canonical config fingerprint, so a changed retriever never hits an
-old line. This is a measurement tool, not a speed claim.
-
-**Hybrid retrieval (J17).** `retriever=hybrid` fuses E5 and BM25 with weighted reciprocal
-rank fusion, applies per-source score floors before fusion, optionally reranks the head
-with a cross-encoder, and caps passages per title before top-k. It is designed for the
-B17 failure: a lexical match can rescue a passage that dense retrieval misses. E04
-builds the BM25 index and measures Containment@3/@5, MRR and nDCG@5 against E5; the
-end-to-end 2 × 2 run happens only if the retrieval gain clears a margin stated in
-advance.
-
-**Retrieval acceleration (J09).** `faiss_gpu` clones the index in fp16 before vLLM
-reserves its pool; `gpu_memory_utilization` and `omp_threads` come from the variant;
-`scripts/preflight_gpu.py` refuses a plan that cannot fit. The expected effect is a
-faster exact scan; E01 measures it and the overlap against CPU fp32. If the GPU path
-OOMs, E01's CPU-thread fallback is the supported route.
-
-## 2. Evidence: keep it, label it, fit it
-
-**Anchored store (J10).** The baseline's Optimization step can `pop` the original
-query and its passages; 53 of 200 pools lost the original query, and 27.5% of Naive's
-top-3 passages were absent from DRAG's final pool (B7). `evidence_store=anchored` keeps
-an append-only passage store: Optimization may supersede a later query but never the
-original, and passage labels are global `E{qid}-{rank}` rather than a per-query `Doc 1`
-(B8). `evidence_delimiters` wraps passages in `<document>` data blocks with a
-not-instructions notice, closing the most obvious indirect prompt-injection channel
-(B13). `rewrite_novelty_audit` logs invented entities and numbers; it never blocks.
-Expected effect: the final pool still contains the original evidence, with fewer
-duplicate slots; E02b measures gold-in-context recall and EM.
-
-**Token budget and layout (J11).** `context_token_budget` selects evidence MMR-style
-under a token cap, with a two-chunks-per-article limit; anchored passages are never
-dropped, only truncated with a warning. `prompt_layout=evidence_first` puts one shared
-header + question + evidence prefix before every role instruction, and under the
-anchored store each round's prefix extends the previous one. `enable_prefix_caching`
-plumbs vLLM APC through the backend. Expected effect: more useful evidence per token and
-a shared prefix across roles and rounds; E02b measures EM and latency, and arm F compares
-the caching A/A floor with arm C.
-
-**Structured opponent actions (J13).** The baseline Opponent emits free text, and the
-next step guesses which query to replace with Levenshtein matching; an unparseable
-action can silently leave the pool unchanged or replace the wrong query (B7). With
-`opponent_action_schema`, the Opponent ends with one JSON action. The parser takes the
-last balanced object and rejects multiple actions, unknown or missing fields, wrong
-types, an empty rewrite, a duplicate query, an inactive source ID, a 3–30 token rewrite
-and a dropped entity without a reason. A failure leaves the pool unchanged and logs the
-raw and parsed values. Stable `Qid` labels replace the edit-distance guess. Expected
-effect: fewer invalid actions and a traceable query trail; E02b reports the invalid-action
-rate.
-
-## 3. Judge: score the labels, don't parse prose
-
-The baseline Judge can return an unresolved verdict, which burns a round; it always
-lists the Proponent first; and a retry adds a call (B10). **J12** addresses all three.
-`judge_scoring=logprob` reads the explicit `Yes`/`No` labels at the first generated
-position, so there is no free-text parse and no retry. `judge_order_balance` builds the
-PO and OP prompts (arguments and numbered lines swapped) and averages both margins in one
-2-prompt call; `judge_tau` sets the decision threshold. A missing or non-finite label
-falls back to text parsing and logs `judge_fallback`. Expected effect: a cheaper and
-more position-consistent verdict; E02b measures the share of rounds where PO and OP
-agree. The real vLLM scored path is server-unverified until then.
-
-## 4. Cost and throughput: spend fewer calls
-
-**Final-only moderator and intra-round batching (J06).** The baseline runs the answer
-moderator every round even though only the last output is used: 9 answer-stage calls at
-R=3 instead of the paper's 7 (B3). `moderator_final_only` runs it only after round R−1
-with the byte-identical last-round prompt, so the early moderator keys disappear and
-`pred` is written once. `batch_agents_in_round` renders both agents' prompts and sends
-one 2-prompt `generate` per round in both stages; prompts are unchanged, only the call
-grouping. Expected effect: two fewer calls and half the per-round sequential depth; E01
-measures the latency change against the A/A floor.
-
-**Novelty exit (J07).** Eight of 76 changed pools retrieved no new passage at all (B15).
-`skip_duplicate_query` normalises a proposed query and compares token sets with the
-pool before searching; an effective duplicate skips the retrieval call. `zero_novelty_exit`
-snapshots the passage IDs before the action and, when the result adds nothing, restores
-or refuses the pool and ends the query stage. Both log a `query_exit` decision. Expected
-effect: no paid round that cannot change the evidence; E02a measures the exit rate and
-the EM on the 76 changed pools.
-
-**Round and output budgets (J08).** The baseline fixes R=3 and 256 output tokens for
-every role, while the paper reports R=1 beating R=3 on five of six datasets (B6).
-`response_rounds` overrides R (0–3; null inherits), `agent_max_tokens` and
-`moderator_max_tokens` pass per-call caps, and `concise_agents` asks for at most two
-sentences while keeping the answer marker. Truncation is logged as `truncated` when a
-budgeted answer loses "The answer is:". Expected effect: fewer rounds and tokens; E02a
-tests 1 pp non-inferiority and reports latency, with explicit attention to 2Wiki (the
-paper's exception).
-
-**Barrier and refill throughput (J15/J16).** The baseline runs one question at a time
-and one agent at a time (B4). `question_batch_size=B` runs B questions in lockstep and
-groups requests at one `(stage, round, role)` into one `generate` or `batch_search`;
-B=1 keeps T0, and B ∈ {2, 4, 7} reproduces each per-question transcript. A failed
-question is isolated and checkpoints flush when it finishes. `refill_window` admits the
-next question as soon as a slot frees instead of waiting for a fixed chunk, and every
-ready search at a step goes into one `batch_search` (capped by `retrieval_batch_size`).
-Expected effect: throughput ≥ 1.2× with no state leakage; E03 measures questions/hour,
-p50/p95 latency and per-question equivalence, and reports the best B.
-
-**Escalation gate and lazy Opponent (J14).** Sixty-two percent of pools never changed,
-yet each paid for a query round (B16). `escalation_gate=risk` computes four label-free
-features after response round 1 and stops when the calibrated risk is at or below
-`escalation_tau`; otherwise it runs one more round, capped at 3. `lazy_query_opponent`
-scores retrieval sufficiency in one label call and ends the query stage when it is
-sufficient; an unavailable score falls back to the baseline Opponent. `scripts/fit_gate.py`
-fits and Platt-calibrates the model from JSONL transcripts and writes a reliability SVG.
-Expected effect: fewer rounds and calls on confident questions; E02b/E05 measure the
-stop rate and the wrong-stop rate.
-
-**Cost-aware router (J20).** The router scores four pre-debate features — retrieval
-margin, the Opponent sufficiency score, model-versus-retrieval answer agreement, and
-Naive-answer token entropy — and chooses Naive, refine-only or full DRAG by
-`argmax_r P(correct | r) − λ·cost(r)`. The model JSON records per-route coefficients,
-costs, `feature_cost`, `lambda` and the training split; the loader refuses the test split,
-feature drift, unknown routes and bad costs. `scripts/fit_router.py` fits per-route
-logistic models with leave-one-dataset-out; `scripts/eval_router.py` plots the Pareto
-curve against equal-share random routing. Expected effect: beat random routing at the
-same DRAG share; E05 fits on train and evaluates on dev.
-
-## 5. Answer quality and abstention
-
-**Grounded answer stage and vote (J18).** The closed-book Opponent can switch to a
-wrong parametric answer on identical evidence (B11). `opponent_mode=grounded` replaces it
-with an evidence-seeing Conflict Auditor and the Proponent with an Evidence Synthesizer
-that cites `[E..]` labels; `verdict_sequestration` removes only the peer-relayed
-"The answer is:" segments. `aggregator=vote` takes one answer per agent;
-`self_consistency` samples one grounded prompt several times at temperature. Both use
-plurality over the unified extractor with an evidence-supported, then Proponent/first
-tie-break. Expected effect: fewer wrong answers on identical evidence; the E-track
-measures EM.
-
-**Faithfulness and weighted aggregation (J19).** `faithfulness_scorer=heuristic` is the
-deterministic whole-word containment of the normalised answer in the cited passages;
-`minicheck` lazily loads the optional model and takes the maximum support probability
-over `(passage, answer)` pairs. `aggregator=weighted` maximises
-`w_conf·confidence + w_faith·faithfulness + w_agr·agreement`, with weights from a JSON
-file that records the training split and manifest SHA-256; the loader refuses the test
-split. `scripts/fit_aggregator.py` fits non-negative weights. Expected effect: better
-selection when agents disagree; the E-track measures EM. The real MiniCheck path is
-server-unverified.
-
-**Conformal selective answering (J21).** `conformal_alpha` adds split-conformal
-selective answering as the last step. The score is `1 − p_hat` over answer clusters
-built with the unified extractor; `p_hat` combines smoothed agent-vote share, the
-evidence-support feature and the query-stage Judge margin. Calibration is Mondrian per
-dataset at the `ceil((n+1)(1−alpha))/n` empirical quantile; a dataset below `min_n` uses
-the pooled threshold. A singleton answers; otherwise the run abstains (or escalates)
-while `pred` stays untouched for full-coverage EM. `scripts/eval_conformal.py`
-cross-fits five ways and reports Clopper-Pearson coverage, set size, abstention and
-selective accuracy. Expected effect: coverage within 2 pp of the target with a useful
-abstention rate; the E-track measures it.
-
-**Multi-hop decomposition (J22).** B17's failures are concentrated on multi-hop
-questions. `decompose` asks a planner for at most three acyclic hops with backward
-`#E<n>` placeholders; a width-2 beam runs only within a 0.15 confidence margin; every
-binding must be grounded in its hop's passages; one rewrite is allowed for an ungrounded
-hop; the question is capped at 8 retrieval + generation calls; original and hop passages
-are anchored in the J10 store. An invalid plan, an ungrounded binding or an exhausted
-cap falls back to the router/normal pipeline instead of composing from memory. Expected
-effect: better 2Wiki/HotpotQA EM without invented hops; the E-track measures it.
-
-## How we test and run it
-
-- **Baseline fidelity.** `improvements/tests/test_golden_transcript.py` (T0) runs
-  `DragPlusPipeline` and the frozen baseline on scripted fakes and compares every call
-  and output byte for byte. Every new flag defaults to the baseline path.
-- **Offline gate.** `bash scripts/gate.sh` (or `scripts/gate-docker.sh` on the laptop)
-  runs the evidence checks, the frozen Judge tests, `improvements/tests` with no skips,
-  the code limits and the repository guards. The package imports without FlashRAG,
-  vLLM, torch or FAISS; only `Levenshtein` and `numpy` are used by the light modules.
-- **Variant runner.** `scripts/run_variant.py --variant <file> --config config.local.json`
-  runs the arms in a variant file and writes `checkpoints.jsonl`, `transcripts.jsonl`,
-  `stage-timings.jsonl` (with `--profile`), `run-manifest.json` and `summary.json` under
-  `new-runs/`. `--resume` continues from the checkpoints; `--interleave` alternates the
-  variant's arms per question.
-- **Arms.** `improvements/configs/arms/<JOB>/<arm>.json` are generated by
-  `python scripts/make_arms.py` from `spec.json` and `measured.json`; `--check` fails if
-  they drift. Do not hand-edit them. A description that says `PROVISIONAL` is not ready
-  to book on the A100.
-- **Rehearsal.** `scripts/rehearse_local.py --questions 12 --variant <arms>` runs the
-  same flags on the local Ollama model and stored passages. It reports structural
-  behaviour only (calls, rounds, parse failures, empty outputs), never accuracy or
-  latency, and is required before booking a GPU session.
-- **A100 evidence.** E-jobs write raw runs to `new-runs/` and commit compact evidence to
-  `experiments/<ID>/`: README, `summary.json`, figures, tables and `SHA256SUMS`. A claim
-  becomes [M] only when it links that record.
-
-## Stage gates
-
-The E-jobs promote only what clears these gates. The conditions are fixed in advance;
-the A100 run is the test, not a search for a favourable subset.
-
-| Stage | Jobs | Pass condition |
+| Feature | Setting | Selected behavior |
 | --- | --- | --- |
-| 0 | J00–J05, E00 | CI enforces limits and frozen paths; the baseline rerun matches the recorded baseline within the A/A floor; the test set is pre-registered |
-| 1 | J06, J07, J09, E01 | Answer-preserving changes stay within the A/A floor; the paired latency CI excludes 0 |
-| 2 | J08, J10–J14, E02a, E02b | Each method change is EM non-inferior (TOST 1 pp) or significantly better; calls and latency reported |
-| 3 | J15–J19, E03, E04 | Throughput ≥ 1.2× with no state leakage; Q1/Q4 paired gains on pre-specified subsets |
-| 4 | J20–J23, E05 | The router beats random routing at equal DRAG share on the EM-vs-seconds Pareto curve; conformal coverage within 2 pp |
-| 5 | E06 | Frozen configurations evaluated once on the test set |
+| Requirement 06: stop on a repeated query | `skip_duplicate_query=true` | End the query stage before another retrieval when a proposed query is lexically equivalent to an existing pool query. |
+| Requirement 07: stop when retrieval adds no new passage IDs | `zero_novelty_exit=true` | End the query stage after a retrieval adds no new passage IDs; restore the pre-action pool when necessary. |
+| Per-call measurement | `profile_calls=true`, supplied by the adapter | Record generator and retriever call timings. This is instrumentation rather than an additional optimization. |
+| External question routing | `--method routed --classifier jev` or `--classifier llm` | Classify the question, apply the fixed policy, and execute one RAG branch. |
 
-## What is not merged
+Unspecified internal settings use the defaults in [`drag_plus/flags.py`](drag_plus/flags.py). Module availability and Python imports do not independently enable an experimental feature; the configuration and guarded execution paths determine its use.
 
-Do not cite these as improvements yet. J23 (LoRA-DPO Judge) depends on E05 and is not on
-`main`. J27–J29 (Jev decision backends) are not on `main`; their E-track follow-ups are
-not booked. The current package contains only the merged work above.
+External routing is implemented in [`../scripts/question_routing.py`](../scripts/question_routing.py), with prompts, labels, and the fixed policy stored in [`routing_config.json`](routing_config.json). The separate experimental router in `drag_plus/gates/router.py` is disabled in the selected configuration.
 
-## Package map
+### Example execution
 
-| Module | Role |
-| --- | --- |
-| `flags.py` | Validated flag registry; unknown flags and wrong types are errors |
-| `state.py` | Per-question state; nothing persists between questions |
-| `adapters.py` | Protocols for the injected generator, retriever and prompt template |
-| `prompts.py` | Every baseline prompt string, verbatim |
-| `query_stage.py`, `answer_stage.py` | The two debate stages |
-| `pipeline.py` | Orchestration; `run` for one question, `run_batch` for B questions |
-| `scheduling/barrier.py`, `scheduling/refill.py` | J15/J16 request grouping, failure isolation and the refill window |
-| `retrieval/cache.py`, `retrieval/hybrid.py`, `retrieval/bm25.py` | Caching proxy, hybrid fusion, BM25 adapter |
-| `evidence/` | Anchored store, delimiters, token budget, layout and rewrite audit |
-| `judge/` | Log-prob scoring, order balancing, JSON action schema |
-| `gates/` | Escalation gate, router, conformal calibration and metrics |
-| `grounding/` | Heuristic and MiniCheck faithfulness scorers |
-| `aggregators.py` | Moderator, vote, self-consistency and weighted aggregation |
-| `decompose/` | Multi-hop planner, beam, grounding and composition |
-| `analysis/` | Unified answer extractor, scoring, paired statistics |
-| `rehearsal/`, `runner/`, `server/` | Local rehearsal, variant runner and server checks |
+Run the following command from the project root after configuring the model, corpus, and index paths in `config.local.json`:
 
-The package imports without FlashRAG, vLLM, torch or FAISS; the runner injects those
-objects. Keep new variants behind flags whose defaults equal the baseline, and compare
-on fixed questions.
+```bash
+python3 scripts/run_evaluation.py --method routed --classifier jev --config config.local.json --internal-variant improvements/internal06-07.json --dataset 2wiki --question-id dev_3295 --output outputs/jev-single
+```
 
-## Limitations and next steps
+Supply the JEV credential through `TYPESAFE_API_KEY` or the runner's hidden prompt. Credentials must not be stored in the configuration or repository.
 
-- **No A100 result yet.** Every accuracy, latency and throughput number in this README
-  is a target or an estimate. E00 establishes the A/A floor; E01–E06 test the changes.
-- **Server-unverified paths.** Log-prob Judge, GPU FAISS, prefix caching, MiniCheck,
-  hybrid retrieval and the decomposition planner have offline tests but have not run on
-  the real vLLM/FlashRAG stack. E00–E04 are the checks.
-- **The test set is sealed.** `experiments/J05-testset/` is used once, in E06. Do not
-  tune on it, prompt with it or inspect it before the frozen run.
-- **The baseline is small.** The recorded 200 questions are uneven and underpowered;
-  the 600-question test set is the confirmatory sample. Treat 200-question differences
-  as exploratory.
-- **One change at a time.** The E-job arm files are paired against the promoted
-  configuration, so a gain is attributable. Do not bundle untested flags into a new arm.
+The internal variant and external routing are independent choices. Omitting `--internal-variant` selects the common reproduction DRAG implementation rather than requirements 06/07. A method other than `routed` does not invoke the external classifier.
+
+## 2. Main Call Chain from Evaluation to Execution and Saved Results
+
+The upstream `src/original_drag/main.py` and the project runner `scripts/run_evaluation.py` are separate entry points. The evaluation runner imports the required classes and interfaces; it does not call the upstream `main()` function.
+
+The following call chain applies to routed execution with `internal06-07.json`:
+
+```text
+scripts/run_evaluation.py :: main()
+  |
+  +-- select_questions()
+  |     +-- Read results/questions-200.jsonl; filter by dataset, ID or limit
+  |
+  +-- run()
+        +-- scripts/prepare_source.py :: build_runtime()
+        |     +-- Upstream snapshot + common reproduction overlay -> .runtime/drag/
+        +-- FlashRAG constructs the shared generator and retriever
+        |
+        +-- scripts/question_routing.py :: QuestionRouter.classify(question)
+        |     +-- JEV HTTPS request or one local LLM generation call
+        |     +-- routing_config.json maps the label to selected_method
+        |
+        +-- scripts/question_routing.py :: execute_selected()
+              |
+              +-- Naive branch -> FlashRAG SequentialPipeline.run()
+              |
+              +-- DRAG branch with the selected internal variant
+                    +-- scripts/question_routing.py :: internal_drag()
+                          +-- Adapter.run()
+                                +-- improvements/drag_plus/pipeline.py
+                                     DragPlusPipeline.run_item()
+                                       -> run_batch()
+                                       -> _run_chunk()
+                                       -> _run_state()
+                                          +-- query_stage.py :: run_query_stage()
+                                          |     +-- Initial retrieval and pool setup
+                                          |     +-- Proponent / Opponent / Moderator
+                                          |     +-- evidence/actions.py
+                                          |          +-- 06: repeated-query exit
+                                          |          +-- 07: no-new-passage exit
+                                          +-- Save QueryStage_QueryPool
+                                          +-- answer_stage.py :: run_answer_stage()
+                                          +-- _finish()
+                                +-- Write outputs and timings to the dataset item
+              |
+              +-- Return to scripts/run_evaluation.py
+                    +-- FlashRAG evaluator computes EM, F1 and related metrics
+                    +-- Save evaluated items, dataset results and run summary
+```
+
+### 2.1 File and Function Responsibilities Along the Call Chain
+
+Paths in this table are relative to the project root.
+
+| Step | File and entry | Responsibility | Output or next stage |
+| --- | --- | --- | --- |
+| 1 | `scripts/run_evaluation.py::main()`, `select_questions()` | Parse arguments and select fixed questions while retaining dataset, split, ID and reference answers locally. | Selected question records. |
+| 2 | `scripts/run_evaluation.py::run()` | Load resource paths and variant/routing settings; establish the run output directory. | Shared backends and resolved run settings. |
+| 3 | `scripts/prepare_source.py::build_runtime()` | Copy the upstream snapshot and overlay the common reproduction Judge changes. | `.runtime/drag/`, used for configuration, prompts and baseline imports. |
+| 4 | `scripts/question_routing.py::QuestionRouter.classify()` | Submit question text to the classifier; retain source labels and reference answers outside the request. | Label, selected method, status and classification time. |
+| 5 | `scripts/question_routing.py::execute_selected()` | Dispatch by the selected method. | Exactly one Naive or DRAG execution per routed question. |
+| 6 | `scripts/question_routing.py::internal_drag()` | Build the internal pipeline using the existing generator, retriever, prompt template and validated flags. | An `Adapter` exposing the runner's expected interface. |
+| 7 | `scripts/question_routing.py::Adapter.run()` | Invoke the internal pipeline for each item and retain its configuration and call timings. | Updated FlashRAG dataset items. |
+| 8 | `improvements/drag_plus/pipeline.py::run_item()`, `run_batch()` | Enter the common orchestration path. `run_item()` explicitly sets `batch_size=1`. | Entries passed to `_run_chunk()`. |
+| 9 | `improvements/drag_plus/pipeline.py::_run_chunk()` | Create per-question state, a backend request proxy, and scheduler targets. | `state.py::QuestionState` and execution of `_run_state()`. |
+| 10 | `improvements/drag_plus/pipeline.py::_run_state()` | Coordinate the selected query and answer stages. Decomposition and the experimental internal router are disabled. | Final query pool followed by answer-stage processing. |
+| 11 | `improvements/drag_plus/query_stage.py::run_query_stage()` | Perform initial retrieval, role generation, moderation and query refinement. | Updated `state.query_pool` and the query-stage exit condition. |
+| 12 | `improvements/drag_plus/answer_stage.py::run_answer_stage()` | Debate answers using the final pool, without initiating further retrieval. | Per-round outputs and final `pred`. |
+| 13 | `improvements/drag_plus/pipeline.py::_finish()` | Finish state processing. The selected configuration preserves native answer extraction and disables conformal refusal. | Completed state returned to the adapter. |
+| 14 | `scripts/run_evaluation.py::run()` and FlashRAG evaluator | Evaluate against local reference answers and serialize results. | Evaluated item data, per-dataset metrics and aggregate summary. |
+
+Without an internal variant, the DRAG branch instantiates the common reproduction `DebateAugmentedRAG` implementation, wrapped for stage timing, rather than `DragPlusPipeline`. Reproducing a configuration therefore requires the method, classifier, internal variant and resource configuration to be recorded together.
+
+### 2.2 Pipeline Orchestration Layers
+
+The orchestration functions have distinct responsibilities:
+
+- `run_item()` exposes the single-question interface.
+- `run_batch()` accepts entries through a common execution interface, including the single-entry case.
+- `_run_chunk()` creates state, request proxies and scheduling targets.
+- `_run_state()` coordinates the question's query stage, answer stage and completion.
+
+The selected adapter uses a single-question execution path. Passing through `run_batch()` and the scheduler does not enable requirement 15's multi-question scheduling optimization.
+
+### 2.3 Retrieval and LLM Invocation Points
+
+The stage modules construct requests through the shared backend interface:
+
+```text
+query_stage.py / answer_stage.py / evidence/actions.py
+  +-- ctx.backends.render() / complete() / search()
+        +-- pipeline.py::_RequestBackends
+              +-- scheduling/barrier.py dispatches requests
+                    +-- _RequestBackends._execute_one() for a single request
+                          +-- adapters.py::Backends
+                                +-- generator.generate()
+                                |     -> FlashRAG generator -> local LLM
+                                +-- retriever.search()
+                                |     -> FlashRAG retriever -> existing index
+                                +-- PromptTemplate -> prompt rendering
+```
+
+`instrument/timing.py::CallRecorder` measures calls at the backend boundary. It observes execution without replacing the generator or retriever. The external local-LLM classifier and the RAG pipelines reuse the deployed generator; Naive and DRAG also share the existing retrieval resources.
+
+## 3. Query-Stage Execution and Requirements 06 and 07
+
+The sequence below distinguishes local control logic, retrieval and LLM generation.
+
+| Step | Operation | Implementation | Behavior |
+| --- | --- | --- | --- |
+| 1 | Local preparation | `query_stage.py::run_query_stage()`; `evidence/actions.py::prepare_pool()` | Prepare the evidence pool. The selected store is the ordinary dictionary, not the anchored append-only store. |
+| 2 | **Retrieval** | `evidence/actions.py::search()` and the injected retriever | Retrieve the original question's top three passages and initialize the pool. |
+| 3 | **LLM generation** | `query_stage.py::_run_agents()` -> `_agent_turn()`; `prompts.py` | Generate Proponent and Opponent statements from the question, current pool and role instructions. Role calls are sequential in the selected configuration. |
+| 4 | **LLM moderation** | `query_stage.py::_judge()` -> `_judge_generative()`; `judge_decision.py` | Obtain and validate the Moderator decision. Invalid output follows the common controlled retry policy. |
+| 5 | Local branching | `query_stage.py::_continues_after()` | A Proponent decision ends the query stage. An Opponent decision proceeds to query-action handling. An unresolved decision follows the existing round-continuation behavior. |
+| 6 | Local action parsing | `evidence/actions.py::maintain_query_pool()` -> `_apply_action()` | Parse Query Optimization or Query Expansion and enter `_optimize()` or `_expand()`. |
+| 7 | **Requirement 06** | `evidence/actions.py::is_pool_duplicate()` -> `query_norm.py::is_duplicate_query()` | Compare the proposed query with current pool keys. Return `EXIT_DUPLICATE` before another retrieval if their normalized token sets match. |
+| 8 | **Retrieval** | `_optimize()` / `_expand()` -> `search()` | If requirement 06 did not exit, retrieve passages for the proposed query. Retain the pool's pre-action passage-ID set for comparison. |
+| 9 | **Requirement 07** | `evidence/actions.py::pool_ids()`, `has_new_id()` | Return `EXIT_ZERO_NOVELTY` if retrieval adds no new passage ID. Restore the pre-action pool if an optimization has already removed its old entry. |
+| 10 | Local update or exit | `query_stage.py::_continues_after()` | Record `query_exit` and its status when either condition triggers. Otherwise continue after an applied action, subject to the round limit. |
+| 11 | Stage transition | `pipeline.py::_run_state()` | Save the final pool and run the answer stage. Neither condition skips answer generation. |
+
+### 3.1 Requirement 06: Repeated-Query Detection
+
+The implementation spans [`query_norm.py`](drag_plus/query_norm.py), `is_pool_duplicate()`, `_optimize()` and `_expand()` in [`evidence/actions.py`](drag_plus/evidence/actions.py), and `_continues_after()` in [`query_stage.py`](drag_plus/query_stage.py).
+
+Normalization applies Unicode NFC, lowercasing, punctuation handling, whitespace normalization and a small stop-word list. Queries are compared using the resulting token sets. Negation words such as `no` and `not` are retained. This is a lexical progress check; token-set equivalence can lose word-order information and is not a learned semantic-equivalence guarantee.
+
+### 3.2 Requirement 07: Passage-ID Novelty
+
+`pool_ids()` captures existing corpus passage IDs, and `has_new_id()` checks the retrieved results against that set. `_optimize()` and `_expand()` return an exit outcome to `_continues_after()` when no new ID appears.
+
+A new passage ID is a retrieval-progress signal, not proof of relevance or factual support. The check runs after retrieval, so it can prevent subsequent query-stage work but cannot avoid the retrieval used to determine novelty.
+
+## 4. Answer-Stage Processing
+
+[`drag_plus/answer_stage.py`](drag_plus/answer_stage.py) implements the answer stage using shared prompt builders in `prompts.py`.
+
+1. `run_answer_stage()` receives the existing `QuestionState`, including the final query pool.
+2. `_run_agents()` generates the two role responses; later rounds incorporate earlier responses through the established relay logic.
+3. `_moderate()` obtains and records the Moderator output, including the prediction.
+4. The selected configuration retains three answer rounds and calls the Moderator each round. Final-only moderation, voting and weighted answer selection are disabled.
+5. `_run_state()` invokes `_finish()`, marks the state complete and returns it to the adapter and evaluation runner.
+
+`aggregators.py::relayed()` supports ordinary answer-debate message relay. Its voting and weighted aggregation implementations are separate optional paths and remain disabled. A shared module can therefore support an active baseline operation while also containing inactive experiments.
+
+## 5. Subdirectory Responsibilities and Execution Status
+
+The following table describes the internal framework modules. Experimental features are marked separately from shared functions used by the selected path.
+
+| `drag_plus` directory | Main files | Responsibility | Status in the selected configuration |
+| --- | --- | --- | --- |
+| `evidence/` | `actions.py`, `store.py`, `layout.py`, `format.py`, `budget.py`, `audit.py` | Query actions, evidence storage, formatting, context budgets and audit helpers. | **Requirements 06/07 and ordinary pool/query support are active.** Anchored retention, alternate labels, deduplication, evidence budgeting and rewrite audits are disabled. |
+| `instrument/` | `timing.py` | Call metadata, timing and token-count helpers. | **Per-call timing is active** through the adapter's profiling setting. |
+| `judge/` | `action_schema.py`, `actions.py`, `logprob.py` | Structured actions, query-ID helpers and scored judgments. | Shared query helpers such as `active_queries()` are referenced. Structured action mode and log-probability judging are **disabled**. Ordinary text-decision parsing is in root-level `judge_decision.py`. |
+| `scheduling/` | `barrier.py`, `refill.py` | Backend request scheduling, target creation and optional refill windows. | **Single-question scheduling is active.** Multi-question batching and refill optimization are disabled. Using `targets_for()` from `refill.py` does not enable `refill_window`. |
+| `analysis/` | `extract.py`, `score.py` | Alternative answer extraction and lightweight scoring helpers. | Referenced by other modules and offline fake backends. The selected answer path uses native extraction; final reported EM/F1 comes from the outer FlashRAG evaluator. |
+| `runner/` | `run.py`, `backends.py`, `records.py`, `fake.py`, `label_scores.py` | Variant execution, backend construction, result records and fake test backends. | Used by `scripts/run_internal_suite.py` for internal variant evaluation; fake helpers support offline tests. Routed execution enters through `scripts/run_evaluation.py` and its adapter. |
+| `gates/` | `router.py`, `escalation.py`, `features.py`, `router_features.py`, `conformal.py` | Experimental risk control, internal routing, abstention and escalation. | **These optional features are disabled.** Guard functions can be entered to check settings and return without executing the feature. The external JEV/LLM router is separate. |
+| `decompose/` | `route.py`, `plan.py`, `execute.py`, `compose.py`, `beam.py`, `compare.py` | Subquestion planning, execution and composition. | **Disabled** by `decompose=False`; modules remain as import dependencies. |
+| `grounding/` | `scorer.py`, `minicheck.py` | Optional evidence-support scoring and MiniCheck integration. | **Disabled as selected features.** The presence of `minicheck.py` does not load an additional model. |
+
+### 5.1 Root-Level Module Responsibilities
+
+| File | Responsibility | Selected-path status |
+| --- | --- | --- |
+| `pipeline.py` | State, scheduling, query/answer coordination and completion. | Main orchestration; see `run_item()` and `_run_state()`. |
+| `query_stage.py` | Query-stage role generation, moderation and continuation. | Integrates requirement 06/07 exit outcomes. |
+| `answer_stage.py` | Answer-role generation and moderation. | Normal answer debate; unselected answer-stage optimizations remain disabled. |
+| `query_norm.py` | Query normalization and duplicate detection. | Core helper for requirement 06. |
+| `adapters.py` | Shared generator, retriever, prompt and timing interfaces. | Common backend support. |
+| `prompts.py` | Role instructions and question/evidence prompt construction. | Shared prompt implementation, with optional layouts controlled by flags. |
+| `state.py` | Per-question pool, round, messages, outputs and call records. | Shared state object. |
+| `flags.py` | Defaults, accepted values and parameter validation. | Defines configuration behavior. |
+| `flag_rules.py` | Parameter-combination and scheduling constraints. | Shared validation. |
+| `judge_decision.py` | Text-decision parsing and controlled retry. | Used by ordinary query moderation; distinct from probability-based judging. |
+| `answers.py` | Native prediction, Naive parsing and alternative extraction helpers. | Native prediction policy is selected. |
+| `aggregators.py` | Message relay and optional answer-aggregation strategies. | Ordinary relay is supported; voting and weighted selection are disabled. |
+| `__init__.py` | Package initialization and description. | Package support, not an execution entry point. |
+
+## 6. Mapping to Presentation Requirement IDs
+
+Requirement IDs follow the final presentation's internal-requirement list. Requirements **06 and 07** are the selected internal improvements. The other screened changes were not selected for the final configuration.
+
+Unless a project-root path is given, implementation paths below are relative to `drag_plus/`. Implementations marked as experimental remain in the repository for earlier studies; they are not executed by the selected configuration.
+
+| Requirement | Implementation and settings | Final status |
+| --- | --- | --- |
+| **01 Retain previous evidence** | `evidence/actions.py`, `evidence/store.py`; `preserve_query_evidence`, `evidence_store`. | **Disabled.** The selected settings use `preserve_query_evidence=false` and `evidence_store=dict`, not anchored append-only retention. Both tested retention variants were unselected. |
+| **02 Deduplicate retrieved passages** | `evidence/actions.py::deduplicate_pool()`; `deduplicate_passages`. | **Disabled.** The helper may be called by common code, but returns without deduplication when the flag is false. |
+| **03 Change evidence labels and presentation** | `evidence/store.py`, `evidence/format.py`, `evidence/layout.py`; `evidence_labels`, `evidence_delimiters`. | **Disabled.** Shared pool and formatting utilities remain available without enabling the alternate presentation. |
+| **04 Call the answer Moderator only at the end** | `answer_stage.py::_moderator_due()`; `moderator_final_only`. | **Disabled.** The Moderator still runs each answer round. Timing inspection did not justify continuing a full screening batch for this option. |
+| **05 Batch independent role generation** | `_run_agents()` / `_agent_round()` in the two stage modules; `batch_agents_in_round`. | **Disabled.** Selected role calls remain sequential. |
+| **06 Stop on a repeated query** | **`query_norm.py` -> `evidence/actions.py::_optimize()` / `_expand()` -> `query_stage.py::_continues_after()`**. | **Enabled:** `skip_duplicate_query=true`. Exit the query stage before a duplicate retrieval; continue to the answer stage. |
+| **07 Stop when no new passage IDs appear** | **`evidence/actions.py::pool_ids()` / `has_new_id()` / `_optimize()` / `_expand()` -> `query_stage.py::_continues_after()`**. | **Enabled:** `zero_novelty_exit=true`. Check after retrieval, restore the previous pool when required, and continue to the answer stage. |
+| **08 Adjust answer rounds and output length** | `answer_stage.py`, `prompts.py`; `response_rounds`, `agent_max_tokens`, `moderator_max_tokens`, `concise_agents`. | **The screened shortening variants are disabled.** The selected path keeps three rounds and the common generator output settings. |
+| **09 Limit evidence input tokens** | `evidence/budget.py`, `evidence/layout.py`; `context_token_budget`. | **Disabled:** `context_token_budget=None`. The generator's 4,096-token context setting is a separate resource limit. |
+| **10 Share prompt prefixes and cache** | `evidence/layout.py` and stage modules; `prompt_layout`, `enable_prefix_caching`. Experimental backend activation: `drag_plus/runner/backends.py`. | **Disabled:** `role_first` layout and prefix caching off. The experimental backend remains available for the earlier variants; the selected routed path does not enable caching. |
+| **11 Structure query-modification instructions** | `judge/action_schema.py`, `judge/actions.py`, `query_stage.py`; `opponent_action_schema`. | **Disabled.** Query actions retain the original Optimization/Expansion text form. Shared query-ID helpers do not imply structured-action mode. |
+| **13 Cache retrieval results** | Experimental `drag_plus/retrieval/cache.py` and `runner/backends.py`; `retrieval_cache`. | **Disabled.** The cache proxy is not constructed by the selected execution. Sharing a retriever object does not enable a retrieval-result cache. |
+| **14 Tune CPU FAISS threads** | Project-root `scripts/run_evaluation.py::run()` sets common CPU thread limits; screening used the historical backend. | **No alternative thread configuration selected.** The final path keeps CPU FAISS and 12 threads; neither the 6/16-thread variants nor GPU FAISS is selected. |
+| **15 Schedule multiple questions together** | `pipeline.py::run_batch()`, `scheduling/barrier.py`, `scheduling/refill.py`; batch and refill settings. | **Disabled as an optimization.** The adapter uses `run_item()` with `batch_size=1` and `refill_window=false`; common scheduling support remains active. |
+
+Requirement **12**, probability-based Judge decisions, was not part of the final presentation's screening list and was not selected. Its alternative implementation is associated with `judge/logprob.py`; the selected `judge_scoring` is `generative`.
+
+### 6.1 Additional Experimental Modules and Default Settings
+
+The broader framework includes risk checks, alternative Opponent behavior, voting and weighted aggregation, abstention, learned internal routing and question decomposition. These implementations account for directories such as `gates/`, `grounding/` and `decompose/`; they are not additional implementations of requirements 06 or 07.
+
+Selected-path defaults include:
+
+```text
+evidence_store = dict                preserve_query_evidence = false
+deduplicate_passages = false          evidence_labels = false
+evidence_delimiters = false           moderator_final_only = false
+batch_agents_in_round = false         question_batch_size = 1
+refill_window = false                 response_rounds = None
+max_answer_debate_rounds = 3          context_token_budget = None
+prompt_layout = role_first            enable_prefix_caching = false
+opponent_action_schema = false        judge_scoring = generative
+escalation_gate = none                lazy_query_opponent = false
+opponent_mode = closed_book           aggregator = moderator
+faithfulness_scorer = None            router = None
+conformal_alpha = None                decompose = false
+search_via_batch = false              retrieval_cache = None
+retriever = e5
+```
+
+The internal `router=None` setting refers to `drag_plus/gates/router.py`; it does not disable the separately configured external JEV/LLM router.
+
+### 6.2 Requirement IDs and Source Task IDs
+
+Source comments retain earlier development task identifiers such as `J07`, `J10` and `J20`. These identifiers are separate from the final presentation's requirement numbering.
+
+Requirements 06 and 07 share code associated with the earlier `J07` task. The `J20` internal router is not the selected external router. The mapping table and final configuration define the evaluated feature set.
+
+## 7. External Routing, Internal Execution and Tests
+
+| Component | Location | Execution context |
+| --- | --- | --- |
+| External classifier and dispatcher | `../scripts/question_routing.py` | Used in routed mode. |
+| Classifier instructions and routing policy | `routing_config.json` | Read by routed execution. |
+| Internal feature selection | `internal06-07.json` | Read when supplied through `--internal-variant`. |
+| Internal DRAG implementation | `drag_plus/pipeline.py` and its stage/evidence/backend modules | Used for the selected DRAG branch when an internal variant is supplied. |
+| External routing checks | `../scripts/test_routing.py` | Explicit offline test execution only. |
+| Requirement 06/07 checks | `tests/test_novelty_exit.py` | Explicit offline test execution only. |
+| Fake backends and scripted responses | `tests/fakes.py`, `tests/t0_scenarios.py` and retained `drag_plus/runner/` helpers | Offline verification; not substitutes for real inference in reported experiments. |
+
+The tests are independent of normal inference execution. Passing an offline check establishes the tested interface or control-flow behavior; answer-quality claims come from the saved experiments with real retrieval and generation.
+
+## 8. Source Provenance
+
+- `src/original_drag/` retains the upstream authors' source snapshot.
+- `src/reproduction_changes/` contains the common reproduction Judge-handling changes, separate from the evaluated internal requirements.
+- Kevin Osei Arthur contributed the internal framework and original related tests. Subsequent integration, controlled variants and recording changes are documented in source comments and project history.
+- Songtao Wang's project work includes the external-routing direction, evaluation integration, classifier measurement, experiment workflow and final configuration review, with AI-assisted tooling.
+
+The earlier framework design and original task register are preserved in [EXPERIMENTAL_FRAMEWORK.md](EXPERIMENTAL_FRAMEWORK.md).
+
+See the project-root [contribution record](../CONTRIBUTIONS.md) and [license and reuse notices](../NOTICE.md).
+
+## 9. Code Reading Order
+
+1. Inspect the selected configuration and execution mode in Section 1.
+2. Read `pipeline.py::_run_state()` for the query-to-answer sequence.
+3. Read `query_stage.py::_continues_after()` for action handling and exit outcomes.
+4. Read `_optimize()` and `_expand()` in `evidence/actions.py` for the checks before and after retrieval.
+5. Read `query_norm.py::normalize_query()` for the repeated-query definition.
+6. Read `QuestionRouter.classify()`, `execute_selected()` and `internal_drag()` in `scripts/question_routing.py` for external classification and pipeline integration.
+7. Read `scripts/run_evaluation.py::run()` for resource sharing, evaluation and saved results.
+8. Use Section 6 to map code to the reported requirement IDs and enabled settings.
+
+The [project README](../README.md) provides installation, resource-download, execution and result-file instructions.

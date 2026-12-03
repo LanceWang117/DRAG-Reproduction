@@ -180,12 +180,21 @@ class EvidencePool(dict):
     are derived from the current baseline pool at render time.
     """
 
-    def __init__(self, *args, entries=None, delimiters: bool = False, **kwargs):
+    def __init__(self, *args, entries=None, delimiters: bool = False, deduplicate=True, **kwargs):
         super().__init__(*args, **kwargs)
         self.entries = entries
         self.delimiters = delimiters
+        self.deduplicate = deduplicate
 
     def format_evidence(self) -> str:
         if self.entries is not None:
             return format_entries(self.entries, self.delimiters)
+        if not self.deduplicate:
+            # Songtao Wang, 2026-11-27: isolate internal 03 from internal 02.
+            from .format import EvidenceEntry, label
+            entries = [EvidenceEntry(str(doc.get('id')), doc['contents'], label(q, rank),
+                                     q, rank, 0)
+                       for q, docs in enumerate(self.values(), 1)
+                       for rank, doc in enumerate(docs, 1)]
+            return format_entries(entries, self.delimiters)
         return format_pool(self, self.delimiters)

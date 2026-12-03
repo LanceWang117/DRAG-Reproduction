@@ -17,6 +17,16 @@ class SubmissionTests(unittest.TestCase):
         self.assertEqual(len(select_questions(MANIFEST, '2wiki')), 40)
         self.assertEqual(len(select_questions(MANIFEST, 'NQ', 1)), 1)
 
+    def test_select_exact_id(self):
+        rows = select_questions(MANIFEST, dataset='2wiki', question_id='dev_3295')
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['id'], 'dev_3295')
+        with self.assertRaises(ValueError):
+            select_questions(MANIFEST, dataset='NQ', question_id='not-a-real-id')
+        # Some source datasets reuse numeric IDs; an ID alone can be ambiguous.
+        with self.assertRaises(ValueError):
+            select_questions(MANIFEST, question_id='dev_3295')
+
     def test_duplicate_and_missing_answers(self):
         row = dict(dataset='NQ', split='dev', id='one', question='Question?', golden_answers=['Answer'])
         with tempfile.TemporaryDirectory() as directory:

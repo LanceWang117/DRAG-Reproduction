@@ -16,7 +16,7 @@ from .adapters import BATCH_ROLE, StageContext
 from .evidence import layout
 from .evidence.actions import (ACTION_APPLIED, EXIT_DUPLICATE, EXIT_ZERO_NOVELTY,
                                QueryPoolError, maintain_query_pool, prepare_pool,
-                               search, sync_pool)
+                               search, sync_pool, deduplicate_pool)
 from .evidence.store import id_map, latest_refined, register_query
 from .gates.escalation import run_lazy_opponent
 from .judge.action_schema import active_queries
@@ -206,6 +206,7 @@ def _continues_after(ctx: StageContext, state: QuestionState, verdict: JudgeDeci
         source = ("optimize" if "Query Optimization:" in output else
                   "expand" if "Query Expansion:" in output else "refined")
         _register_queries(state, source)
+    # Requirements 06/07 stop this stage only; pipeline.py still runs answers.
     if outcome in (EXIT_DUPLICATE, EXIT_ZERO_NOVELTY):
         state.decisions.append({"stage": "query", "round": state.round,
                                 "decision": "query_exit", "status": outcome})
@@ -239,6 +240,7 @@ def run_query_stage(ctx: StageContext, state: QuestionState) -> None:
                 sync_pool(ctx, state)
             else:
                 state.query_pool[question.strip()] = passages
+                deduplicate_pool(ctx, state)
             _register_queries(state, "original")
         if rounds == 0:
             return

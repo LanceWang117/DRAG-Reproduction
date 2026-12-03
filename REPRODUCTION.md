@@ -1,3 +1,5 @@
+> Historical reproduction and development notes. The current selected configuration, final results and commands are described in [README.md](README.md) and [improvements/README.md](improvements/README.md). Earlier proposals or pending jobs below are not the final feature selection.
+
 # Reproduction commands
 
 ## Check saved results without a GPU
@@ -55,12 +57,86 @@ The tested versions and full installed package lists are in ENVIRONMENT.md.
 python scripts/run_evaluation.py --method both --dataset NQ --limit 1 --config config.local.json
 ```
 
-`--method` accepts `drag`, `naive`, or `both`. `--limit` selects the first
+`--method` accepts `drag`, `naive`, `both`, or `routed`. `--limit` selects the first
 N matching questions from the saved list, without resampling. To run all 200:
 
 ```bash
 python scripts/run_evaluation.py --method both --config config.local.json
 ```
+
+Select a particular stored question without changing the 200-question file:
+
+```bash
+python scripts/run_evaluation.py --method both --dataset 2wiki \
+  --question-id dev_3295 --config config.local.json
+```
+
+IDs can overlap across sources, so use `--dataset` with `--question-id`.
+`both` runs DRAG on the selected questions, then Naive on the same questions.
+They share loaded model/index objects, but do not share generated answers.
+
+## Classify, then run one selected RAG method
+
+```bash
+python scripts/run_evaluation.py --method routed --classifier llm \
+  --dataset 2wiki --question-id dev_3295 --config config.local.json
+python scripts/run_evaluation.py --method routed --classifier jev \
+  --dataset 2wiki --question-id dev_3295 --config config.local.json
+```
+
+Run these commands separately. `llm` reuses the loaded FlashRAG generator for
+one short classification call; it does not start Ollama or load another model.
+`jev` reads `TYPESAFE_API_KEY` or prompts without echo before GPU initialization.
+Only the question text and fixed task instructions enter classification. Source
+labels and reference answers remain evaluation metadata. Exactly one branch is
+executed per question. Unknown/invalid output or transient request errors use
+the recorded Naive fallback; account/payment errors stop before further calls.
+No confidence threshold or automatic classification retry is enabled.
+
+`improvements/routing_config.json` contains the fixed six-source policy and
+selected provider prompts. `--routing-config` can select a different version.
+The Llama prompt came from the local Ollama pilot, but its new shared-FlashRAG
+execution uses prompt-constrained JSON, not Ollama's output schema constraint.
+The matched A100 classifier and complete-system measurements are now recorded in
+`results/final-summary.json`. The historical Mac 84.5% route-agreement result
+uses a different runtime and must not be substituted for the A100 measurement.
+
+After each question the runner flushes a combined `checkpoints.jsonl` and a
+method/dataset `questions.jsonl`. A completed run has this layout:
+
+```text
+new-runs/<timestamp>/
+  selected-questions.json
+  config-resolved.json
+  checkpoints.jsonl
+  dataset-results.json
+  summary.json
+  drag/2wiki-dev/questions.jsonl       # both or drag
+  drag/2wiki-dev/metrics.json
+  naive/2wiki-dev/questions.jsonl      # both or naive
+  naive/2wiki-dev/metrics.json
+  routed/2wiki-dev/questions.jsonl     # routed only
+  routed/2wiki-dev/metrics.json
+  routing-config.json                 # routed only
+  routing-records.jsonl               # routed only
+```
+
+DRAG stage messages report retrieval debate and answer debate separately; each
+stage includes its own agent/model calls. These are not isolated FAISS or token
+generation timers. Per-question records include selected method, routing time,
+RAG time, and total inference time excluding model initialization. The routing
+decision is saved before RAG starts, so a failed answer does not erase it.
+
+Validate inputs and policy without models, network calls or credentials:
+
+```bash
+python3 scripts/run_evaluation.py --method routed --classifier llm \
+  --dataset 2wiki --question-id dev_3295 --validate-only
+python3 -m unittest discover -s scripts -p 'test_*.py' -v
+```
+
+Routing dispatch and output separation have offline integration coverage with
+fake FlashRAG components. Full model/index execution still needs a GPU check.
 
 This starts a substantial GPU job. Do not run two jobs on the same GPU.
 Initialization takes several minutes; later questions reuse the model/index.

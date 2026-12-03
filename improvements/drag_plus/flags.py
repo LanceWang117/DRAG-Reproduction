@@ -3,6 +3,9 @@
 A flag is one row in ``FLAG_SPECS``; a later job adds its flags by appending rows. An
 unknown name, a value of the wrong type or a value outside the allowed set is a
 ``FlagError``, so a typo in a variant file can never silently run the baseline.
+
+2026-11-27, Songtao Wang: preserve_query_evidence isolates Kevin's retention idea
+without enabling the anchored store's new prompt labels or formatting.
 """
 from __future__ import annotations
 
@@ -88,6 +91,12 @@ FLAG_SPECS: Tuple[FlagSpec, ...] = (
     FlagSpec("gpu_memory_utilization", float, 0.85, minimum=0.0, maximum=1.0, strict_minimum=True, doc="vLLM's per-GPU reservation ratio (0, 1]; lower it when the index is on the GPU."),
     FlagSpec("omp_threads", int, 12, minimum=1, doc="OMP/MKL threads, set before imports."),
     FlagSpec("evidence_store", str, "dict", choices=("dict", "anchored"), doc="dict keeps the baseline query pool; anchored keeps an append-only, doc-id-keyed store whose original passages can never be evicted."),
+    FlagSpec("preserve_query_evidence", bool, False,
+             doc="Keep old query evidence on Optimization, using the unchanged dict/prompt format."),
+    FlagSpec("deduplicate_passages", bool, False,
+             doc="Internal 02: remove repeated passage IDs without retaining superseded queries or changing prompt format."),
+    FlagSpec("evidence_labels", bool, False,
+             doc="Internal 03: label current evidence without implicitly retaining or deduplicating passages."),
     FlagSpec("evidence_delimiters", bool, False, doc="Render each passage in a labelled <document> data block with a notice that retrieved text is not instructions."),
     FlagSpec("rewrite_novelty_audit", bool, False, doc="Log entities and numbers a rewritten query introduces; log-only."),
     FlagSpec("context_token_budget", int, None, optional=True, minimum=1, doc="Token budget for header, question, evidence and history; null keeps every passage."),

@@ -167,15 +167,19 @@ def _execute(request: RunRequest, schedule, progress: resume.Progress) -> bool:
                           flags.refill_window):
         arm, dataset = batch[0][1], batch[0][2]["dataset"]
         pipeline = pipelines.get(arm, dataset)
-        items, meta = [], {}
+        items, meta, submitted = [], {}, {}
         for order, arm, row in batch:
             item = records.WorkItem(row)
             items.append((item, (row["dataset"], row["split"], row["id"])))
             meta[id(item)] = (order, arm, row)
+            submitted[id(item)] = request.clock()
 
         def on_finish(item, state, meta=meta):
             order, arm, row = meta[id(item)]
             record = records.build_record(order, arm, row, state)
+            # Songtao Wang, 2026-11-27: wall time as well as individual call times.
+            # With our batch size 1 this excludes other questions and model loading.
+            record['inference_elapsed_seconds'] = round(request.clock() - submitted[id(item)], 6)
             logs.append_line(request.out_dir / CHECKPOINTS, record)
             progress.done[order] = record
             request.progress(f"{arm} {row['dataset']} {order + 1}/{len(schedule)} {row['id']}")
@@ -204,9 +208,13 @@ def _summarise(request: RunRequest, done: Dict[int, Dict[str, Any]]) -> None:
     groups: Dict[tuple, List[dict]] = {}
     for record in sorted(done.values(), key=lambda r: r["order"]):
         groups.setdefault((record["arm"], record["dataset"]), []).append(record)
-    results = [{"arm": arm, "dataset": dataset, "count": len(group),
-                "metrics": request.backend.evaluate(arm, dataset, group)}
-               for (arm, dataset), group in groups.items()]
+    results = []
+    for (arm, dataset), group in groups.items():
+        if request.backend.name == 'flashrag':
+            metrics = request.backend.evaluate(arm, dataset, group, output_dir=request.out_dir)
+        else:
+            metrics = request.backend.evaluate(arm, dataset, group)
+        results.append({'arm': arm, 'dataset': dataset, 'count': len(group), 'metrics': metrics})
     logs.write_json_atomic(request.out_dir / SUMMARY, {"results": results})
 
 

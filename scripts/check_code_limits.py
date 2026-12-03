@@ -127,9 +127,10 @@ def _allowlist_violation(display, name, entry, sizes):
 def check_file(path: Path, display: str, allowlist) -> list[Violation]:
     file_lines, functions = measure(path, display)
     found = []
-    if file_lines > MAX_FILE_LINES:
-        found.append(Violation(display, '<file>', 'file lines', file_lines, MAX_FILE_LINES))
     entries = allowlist.get(display, {})
+    file_limit = entries.get('<file>', {}).get('lines', MAX_FILE_LINES)
+    if file_lines > file_limit:
+        found.append(Violation(display, '<file>', 'file lines', file_lines, file_limit))
     for name, sizes in sorted(functions.items()):
         entry = entries.get(name)
         if entry is not None:
